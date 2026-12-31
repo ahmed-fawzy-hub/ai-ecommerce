@@ -1,58 +1,84 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# AI-Powered E-commerce Store (Laravel 13 + Filament)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A complete online store built with **Laravel 13**, the **Filament 5** admin panel and **OpenAI**.
 
-## About Laravel
+It started by following the [Stack Developers](https://www.youtube.com/@StackDevelopers) YouTube series
+*"Laravel 13 AI Powered E-commerce"* and grew from there. The code here is my own implementation, not the course's
+source code, and it adds features the series does not cover (wishlist, chatbot, shipping methods per country, etc.).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Features
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### Storefront
+- Home page with slider and grid banners, featured, new and best-selling products
+- Three-level categories, product listing with **AJAX filters** (brand, size, colour, price and any admin-defined
+  attribute such as fabric or fit), readable URLs and back/forward support
+- Product page: gallery with zoom, sizes with stock per size, colour variations, key features, specifications,
+  FAQ (with FAQPage structured data) and related products
+- Cart for guests (session) and customers (database), merged after login
+- Coupons: fixed or percentage, minimum order, usage limits, expiry, limited to categories and/or brands
+- Checkout with saved addresses, country list, shipping methods with free-shipping thresholds and country rules
+- Payments: **Cash on Delivery** and **PayPal** (server-side capture and verification)
+- Stock deducted once per order (COD at placement, PayPal after payment)
+- My Account: details, password, address book; My Orders with status history, tracking and printable invoices
+- Registration, login, forgot/reset password, welcome and order emails
+- Wishlist
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### AI (OpenAI)
+- Generate product content (description, short description, SEO title, description and keywords) in one request
+- Category descriptions and SEO, key features, FAQs, and specifications read from the manufacturer's page
+- Natural-language search ("nike running shoes under 120") turned into filters, with a plain-search fallback
+- Shopping assistant chatbot that answers from real products, shipping options and the customer's orders
+- AI settings page in the admin panel: model, temperature, tone, language and editable prompts
+  (the API key stays in `.env`)
 
-## Learning Laravel
+### Admin panel (Filament)
+Products, variants, images, categories, brands, attributes, banners, coupons, users, shipping methods,
+orders (status changes, shipments with tracking, shipping email, invoice) and AI settings.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Tech stack
+PHP 8.3+, Laravel 13, Filament 5, MySQL, Tailwind CSS, OpenAI API, PayPal REST API, PHPUnit.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Getting started
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone <this repository>
+cd ai-ecommerce
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Create a MySQL database named `ai_ecommerce`, set the `DB_*` values in `.env`, then:
 
-## Contributing
+```bash
+php artisan migrate --seed
+php artisan db:seed --class=DemoCatalogSeeder   # optional: 24 demo products with brands, colours and sizes
+php artisan storage:link
+php artisan serve
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Open http://127.0.0.1:8000. The admin panel is at `/admin`.
 
-## Code of Conduct
+The seeders create two local test accounts (`admin@example.com` and `user@example.com`, password `password`).
+They are skipped in production: register an account on the site, then give it admin access with
+`php artisan app:make-admin you@example.com`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### Optional services (in `.env`)
+| Feature | Settings |
+|---|---|
+| Emails | `MAIL_*` (e.g. a Mailtrap sandbox inbox) |
+| AI features | `OPENAI_API_KEY` (needs API credit) |
+| PayPal | `PAYPAL_MODE=sandbox`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` |
 
-## Security Vulnerabilities
+Never commit your `.env` file.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Tests
 
-## License
+```bash
+php artisan test
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+The suite uses an in-memory SQLite database and fakes OpenAI, PayPal and mail, so it needs no keys.
+
+## Deployment
+See [DEPLOYMENT.md](DEPLOYMENT.md) (in Arabic) and `.env.production.example`.
