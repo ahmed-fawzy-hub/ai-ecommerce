@@ -162,15 +162,12 @@ SVG;
         foreach ($banners as [$title, $subtitle, $from, $to, $link, $type, $position]) {
             $path = 'banners/demo/' . Str::slug($title) . '.svg';
             [$w, $h] = $type === 'slider' ? [1600, 600] : [800, 500];
-            $t = htmlspecialchars($title, ENT_XML1);
-            $s = htmlspecialchars($subtitle, ENT_XML1);
             $svg = <<<SVG
 <svg xmlns="http://www.w3.org/2000/svg" width="{$w}" height="{$h}" viewBox="0 0 {$w} {$h}">
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{$from}"/><stop offset="1" stop-color="{$to}"/></linearGradient></defs>
   <rect width="{$w}" height="{$h}" fill="url(#g)"/>
   <circle cx="{$w}" cy="0" r="{$h}" fill="#fff" opacity=".07"/>
-  <text x="80" y="{$this->half($h, -10)}" font-family="Arial, sans-serif" font-size="{$this->size($type, 72, 48)}" font-weight="bold" fill="#fff">{$t}</text>
-  <text x="80" y="{$this->half($h, 50)}" font-family="Arial, sans-serif" font-size="{$this->size($type, 32, 24)}" fill="#fff" opacity=".9">{$s}</text>
+  <circle cx="{$w}" cy="{$h}" r="{$this->half($h, 0)}" fill="#fff" opacity=".05"/>
 </svg>
 SVG;
             Storage::disk('public')->put($path, $svg);
@@ -184,10 +181,6 @@ SVG;
         return (int) ($h / 2) + $offset;
     }
 
-    protected function size(string $type, int $slider, int $grid): int
-    {
-        return $type === 'slider' ? $slider : $grid;
-    }
 
     protected function products(): array
     {

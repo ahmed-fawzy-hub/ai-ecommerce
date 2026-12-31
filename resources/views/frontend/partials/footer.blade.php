@@ -2,11 +2,11 @@
     <div class="container mx-auto px-4">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             <div>
-                <img src="{{ asset('assets/images/logo-w.png') }}" alt="Logo" class="mb-6 max-w-[200px]" />
+                <img src="{{ asset('assets/images/logo-w.svg') }}" alt="{{ config('app.name') }}" class="mb-6 max-w-[200px]" />
                 <ul class="space-y-2 text-sm">
                     <li>ABC, Address Here, Country</li>
                     <li>Call Us: <a href="#" class="hover:text-primary transition">+000 000 0000</a></li>
-                    <li>Email: <a href="#" class="hover:text-primary transition">info@surfsidemedia.in</a></li>
+                    <li>Email: <a href="mailto:{{ config('mail.from.address') }}" class="hover:text-primary transition">{{ config('mail.from.address') }}</a></li>
                 </ul>
                 <div class="flex space-x-4 mt-6">
                     <a href="#" class="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center hover:bg-primary transition"><i class="fab fa-twitter"></i></a>

@@ -1,10 +1,53 @@
-# AI-Powered E-commerce Store (Laravel 13 + Filament)
+# ShopAI — AI-Powered E-commerce Store (Laravel 13 + Filament)
 
-A complete online store built with **Laravel 13**, the **Filament 5** admin panel and **OpenAI**.
+A complete online store built with **Laravel 13**, the **Filament 5** admin panel and the **OpenAI API**:
+AJAX product filters, guest and customer carts, coupons, tiered shipping, Cash on Delivery and PayPal,
+a customer account area, and AI tools for both the admin (product content, SEO, specs) and the shopper
+(natural-language search and a shopping assistant). Covered by 183 automated tests.
 
 It started by following the [Stack Developers](https://www.youtube.com/@StackDevelopers) YouTube series
 *"Laravel 13 AI Powered E-commerce"* and grew from there. The code here is my own implementation, not the course's
 source code, and it adds features the series does not cover (wishlist, chatbot, shipping methods per country, etc.).
+
+![Home page](docs/screenshots/home.png)
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/listing.png" alt="Category page with AJAX filters"></td>
+    <td><img src="docs/screenshots/product.png" alt="Product page with colours and sizes"></td>
+  </tr>
+  <tr>
+    <td align="center">Category page: subcategory, brand, size, colour and price filters</td>
+    <td align="center">Product page: colour variations and stock per size</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/cart.png" alt="Cart with shipping progress and coupon"></td>
+    <td><img src="docs/screenshots/admin-product-ai.png" alt="Admin product form with Generate AI Content"></td>
+  </tr>
+  <tr>
+    <td align="center">Cart: free-shipping progress, coupon and totals</td>
+    <td align="center">Admin: one click generates description, SEO and keywords</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/admin-products.png" alt="Admin products list"></td>
+    <td><img src="docs/screenshots/admin-ai-settings.png" alt="AI settings page"></td>
+  </tr>
+  <tr>
+    <td align="center">Admin: products</td>
+    <td align="center">Admin: AI settings (model, tone, language, prompts)</td>
+  </tr>
+</table>
+
+## Highlights
+
+- **Correct money and stock handling:** orders are placed in a database transaction that locks the product
+  and variant rows and recalculates prices, coupon and shipping on the server. Stock is deducted exactly once
+  per order (COD at placement, PayPal only after a verified server-side capture).
+- **AI with safe fallbacks:** every AI feature can be switched off, the shop search falls back to a plain
+  search when the AI is unavailable, and the API key never leaves `.env`.
+- **Filters that scale:** product counts for subcategories, brands and price ranges come from grouped queries,
+  and filter state lives in the URL, so results can be shared and the back button works.
+- **Tested:** 183 feature and unit tests; OpenAI, PayPal and mail are faked, so the suite needs no keys.
 
 ## Features
 
