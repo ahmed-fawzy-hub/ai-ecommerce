@@ -142,4 +142,55 @@ class ProductFiltersTest extends TestCase
             ->assertSee('color=green', false)
             ->assertSee('page=2', false);
     }
+
+    public function test_subcategory_checkboxes_filter_one_or_more_subcategories(): void
+    {
+        // Shirts > Formal (> Office), Shirts > Casual, Shirts > Empty
+        $formal = Category::create(['name' => 'Formal', 'slug' => 'formal', 'parent_id' => $this->shirts->id, 'status' => true, 'position' => 1]);
+        $office = Category::create(['name' => 'Office', 'slug' => 'office', 'parent_id' => $formal->id, 'status' => true]);
+        $casual = Category::create(['name' => 'Casual', 'slug' => 'casual', 'parent_id' => $this->shirts->id, 'status' => true, 'position' => 2]);
+        Category::create(['name' => 'Empty', 'slug' => 'empty', 'parent_id' => $this->shirts->id, 'status' => true, 'position' => 3]);
+        Product::where('slug', 'alpha-tee')->update(['category_id' => $formal->id]);
+        Product::where('slug', 'beta-tee')->update(['category_id' => $office->id]); // deeper: counts for Formal
+        Product::where('slug', 'gamma-tee')->update(['category_id' => $casual->id]);
+
+        $this->listing()->assertOk()
+            ->assertSee('data-filter-box="category"', false)
+            ->assertSee('name="category[]" value="formal" data-filter="category"', false)
+            ->assertSeeInOrder(['Formal', '(2)', 'Casual', '(1)', 'Empty', '(0)'])
+            ->assertSee('value="empty" data-filter="category" class="mr-2"  disabled', false);
+
+        $html = $this->listing(['category' => 'formal'])->assertOk()->getContent();
+        $this->assertStringContainsString('Alpha Tee', $html);
+        $this->assertStringContainsString('Beta Tee', $html); // from the sub-subcategory
+        $this->assertStringNotContainsString('Gamma Tee', $html);
+        $this->assertStringContainsString('data-remove-filter="category"', $html);
+
+        $both = $this->listing(['category' => 'formal,casual'])->assertOk()->getContent();
+        $this->assertStringContainsString('Showing 1–3 of 3', $both);
+
+        // Combined with another filter, and unknown slugs ignored.
+        $mixed = $this->listing(['category' => 'casual,nope', 'brand' => 'puma'])->assertOk()->getContent();
+        $this->assertStringContainsString('Gamma Tee', $mixed);
+        $this->assertStringNotContainsString('Beta Tee', $mixed);
+    }
+
+    public function test_price_ranges_show_only_ranges_with_products(): void
+    {
+        // Products cost 20, 40 and 60; Gamma is on sale for 15.
+        Product::where('slug', 'gamma-tee')->update(['sale_price' => 15]);
+
+        $html = $this->listing()->assertOk()->getContent();
+        $this->assertStringContainsString('Under $25', $html);
+        $this->assertStringContainsString('$25 – $50', $html);
+        $this->assertStringNotContainsString('$50 – $100', $html);
+        $this->assertStringNotContainsString('$200 &amp; above', $html);
+        $this->assertMatchesRegularExpression('/Under \$25<\/span>\s*<span[^>]*>\(2\)/', $html);
+        $this->assertStringContainsString('data-price-range data-min="25" data-max="50"', $html);
+
+        $this->listing(['min_price' => 25, 'max_price' => 50])->assertOk()
+            ->assertSee('Beta Tee')->assertDontSee('Alpha Tee')
+            ->assertSee('data-min="25" data-max="50"', false);
+        $this->assertMatchesRegularExpression('/data-min="25" data-max="50"\s+checked/', $this->listing(['min_price' => 25, 'max_price' => 50])->getContent());
+    }
 }

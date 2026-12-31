@@ -43,7 +43,10 @@ class CategoryService
      * @return array{category: Category|null, products: LengthAwarePaginator, subcategories: Collection, breadcrumbs: array<int, Category>, brands: Collection, filters: array, sortOptions: array<string, string>}
      */
     /** Query parameters that are not attribute filters. */
-    public const RESERVED_PARAMS = ['q', 'brand', 'size', 'color', 'min_price', 'max_price', 'sort', 'page', 'exact'];
+    public const RESERVED_PARAMS = ['q', 'category', 'brand', 'size', 'color', 'min_price', 'max_price', 'sort', 'page', 'exact'];
+
+    /** Quick price ranges in the sidebar: [min, max|null]. Only ranges that have products are shown. */
+    public const PRICE_RANGES = [[0, 25], [25, 50], [50, 100], [100, 200], [200, null]];
 
     /** Usual clothing sizes come first, in this order; anything else follows alphabetically. */
     protected const SIZE_ORDER = ['xxs', 'xs', 's', 'small', 'm', 'medium', 'l', 'large', 'xl', 'xxl', '2xl', 'xxxl', '3xl', '4xl'];
@@ -81,6 +84,19 @@ class CategoryService
 
         $options = $this->filterOptions($baseQuery);
 
+        // Subcategories of this category (top-level categories in the shop), each with its product count.
+        $subcategories = $category
+            ? $this->getActiveCategories()->where('parent_id', $category->id)->sortBy('position')->values()
+            : $this->getActiveCategories()->whereNull('parent_id')->sortBy('position')->values();
+        $countsByCategory = (clone $baseQuery)->toBase()->selectRaw('category_id, COUNT(*) as aggregate')->groupBy('category_id')->pluck('aggregate', 'category_id');
+        $descendants = $subcategories->mapWithKeys(fn (Category $sub) => [$sub->id => $this->getDescendantIds($sub)]);
+        $subcategories->each(function (Category $sub) use ($countsByCategory, $descendants) {
+            $sub->products_count = (int) collect($descendants[$sub->id])->sum(fn ($id) => $countsByCategory[$id] ?? 0);
+        });
+        $chosenCategories = $this->pick($filters['category'] ?? null, $subcategories->map(fn (Category $sub) => ['slug' => $sub->slug])->all());
+        $chosenCategorySlugs = array_column($chosenCategories, 'slug');
+        $filterCategoryIds = $subcategories->whereIn('slug', $chosenCategorySlugs)->flatMap(fn (Category $sub) => $descendants[$sub->id])->unique()->values()->all();
+
         // Turn the requested slugs into real values; unknown ones are ignored.
         $brandIds = $this->selectedBrandIds($filters['brand'] ?? null, $options['brands']);
         $sizes = $this->pick($filters['size'] ?? null, $options['sizes']);
@@ -100,6 +116,7 @@ class CategoryService
         $products = (clone $baseQuery)
             ->select(HomeService::CARD_COLUMNS)
             ->with('brand:id,name')
+            ->when($filterCategoryIds, fn (Builder $query) => $query->whereIn('category_id', $filterCategoryIds))
             ->when($brandIds, fn (Builder $query) => $query->whereIn('brand_id', $brandIds))
             ->when($colors, fn (Builder $query) => $query->whereIn('color', array_column($colors, 'value')))
             ->when($sizes, fn (Builder $query) => $query->whereHas('variants', fn (Builder $v) => $v->where('status', true)->whereIn('size', array_column($sizes, 'value'))))
@@ -116,6 +133,7 @@ class CategoryService
             ->withQueryString();
 
         $selected = [
+            'category' => $chosenCategorySlugs,
             'brand' => $options['brands']->whereIn('id', $brandIds)->pluck('slug')->all(),
             'size' => array_column($sizes, 'slug'),
             'color' => array_column($colors, 'slug'),
@@ -125,7 +143,8 @@ class CategoryService
         return [
             'category' => $category,
             'products' => $products,
-            'subcategories' => $category ? $this->getActiveCategories()->where('parent_id', $category->id)->sortBy('position')->values() : $this->getActiveCategories()->whereNull('parent_id')->sortBy('position')->values(),
+            'subcategories' => $subcategories,
+            'priceRanges' => $this->priceRanges($baseQuery),
             'breadcrumbs' => $category ? $this->getBreadcrumbs($category) : [],
             'brands' => $options['brands'],
             'sizes' => $options['sizes'],
@@ -139,7 +158,7 @@ class CategoryService
                 'sort' => $sort,
                 'selected' => $selected,
             ],
-            'hasActiveFilters' => $brandIds || $sizes || $colors || $attributeValueIds || $minPrice !== null || $maxPrice !== null || filled($filters['q'] ?? null),
+            'hasActiveFilters' => $filterCategoryIds || $brandIds || $sizes || $colors || $attributeValueIds || $minPrice !== null || $maxPrice !== null || filled($filters['q'] ?? null),
             'sortOptions' => self::SORT_OPTIONS,
         ];
     }
@@ -219,6 +238,36 @@ class CategoryService
 
         return $brands->filter(fn (Brand $brand) => in_array((string) $brand->id, $wanted, true) || in_array($brand->slug, $wanted, true))
             ->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+    }
+
+    /**
+     * PRICE_RANGES that have products (by the price the customer pays), with their counts, in one query.
+     *
+     * @return array<int, array{min: float, max: float|null, label: string, count: int}>
+     */
+    protected function priceRanges(Builder $baseQuery): array
+    {
+        $selects = [];
+        foreach (self::PRICE_RANGES as $i => [$min, $max]) {
+            $condition = self::EFFECTIVE_PRICE_SQL . ' >= ' . (float) $min . ($max !== null ? ' AND ' . self::EFFECTIVE_PRICE_SQL . ' <= ' . (float) $max : '');
+            $selects[] = "SUM(CASE WHEN {$condition} THEN 1 ELSE 0 END) as r{$i}";
+        }
+        $row = (array) (clone $baseQuery)->toBase()->selectRaw(implode(', ', $selects))->first();
+
+        $ranges = [];
+        foreach (self::PRICE_RANGES as $i => [$min, $max]) {
+            $count = (int) ($row["r{$i}"] ?? 0);
+            if ($count > 0) {
+                $ranges[] = [
+                    'min' => (float) $min,
+                    'max' => $max === null ? null : (float) $max,
+                    'label' => $max === null ? '$' . $min . ' & above' : ($min == 0 ? 'Under $' . $max : '$' . $min . ' – $' . $max),
+                    'count' => $count,
+                ];
+            }
+        }
+
+        return $ranges;
     }
 
     /**

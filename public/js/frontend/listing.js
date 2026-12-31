@@ -75,6 +75,12 @@
     page.addEventListener('change', (event) => {
         if (event.target.matches('input[data-filter]')) {
             load(buildUrl());
+        } else if (event.target.matches('input[data-price-range]')) {
+            // A quick range fills the min/max boxes.
+            const f = form();
+            f.querySelector('input[name="min_price"]').value = event.target.dataset.min;
+            f.querySelector('input[name="max_price"]').value = event.target.dataset.max || '';
+            load(buildUrl());
         } else if (event.target.id === 'listing-sort') {
             form().querySelector('input[name="sort"]').value = event.target.value;
             load(buildUrl());

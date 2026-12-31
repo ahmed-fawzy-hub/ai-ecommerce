@@ -21,7 +21,8 @@ class ShippingMethodsTable
             ->columns([
                 TextColumn::make('name')->searchable()->weight('bold')->description(fn (ShippingMethod $record) => $record->description),
                 TextColumn::make('code')->badge()->color('gray'),
-                TextColumn::make('cost')->money('USD')->sortable(),
+                TextColumn::make('cost')->money('USD')->sortable()
+                    ->description(fn (ShippingMethod $record) => $record->tiers() ? 'Tiers: ' . $record->tiersSummary() : null),
                 TextColumn::make('free_over')->label('Free from')->money('USD')->placeholder('Never'),
                 TextColumn::make('min_order')->label('Min order')->money('USD')->placeholder('-'),
                 TextColumn::make('countries')->label('Countries')->badge()->placeholder('All countries'),

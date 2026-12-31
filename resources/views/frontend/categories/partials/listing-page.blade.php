@@ -7,6 +7,7 @@
 
     // Chips for the active filters: [label, group, value] (group "price" clears both price inputs).
     $activeChips = [];
+    foreach ($subcategories->whereIn('slug', $selected['category']) as $sub) { $activeChips[] = [$sub->name, 'category', $sub->slug]; }
     foreach ($brands->whereIn('slug', $selected['brand']) as $brand) { $activeChips[] = [$brand->name, 'brand', $brand->slug]; }
     foreach ($sizes as $size) { if (in_array($size['slug'], $selected['size'], true)) { $activeChips[] = ['Size: ' . $size['label'], 'size', $size['slug']]; } }
     foreach ($colors as $color) { if (in_array($color['slug'], $selected['color'], true)) { $activeChips[] = [$color['label'], 'color', $color['slug']]; } }
@@ -73,11 +74,18 @@
                     </div>
 
                     @if ($subcategories->isNotEmpty())
-                        <div class="bg-gray-50 border rounded p-5">
+                        <div class="bg-gray-50 border rounded p-5" data-filter-box="category">
                             <h4 class="font-bold text-gray-800 mb-3">{{ $category ? 'Subcategories' : 'Categories' }}</h4>
-                            <ul class="space-y-2 text-sm" id="filter-categories">
+                            <ul class="space-y-2 text-sm max-h-60 overflow-y-auto" id="filter-categories">
                                 @foreach ($subcategories as $sub)
-                                    <li><a href="{{ route('category.listing', $sub->slug) }}" class="hover:text-primary" data-ajax-link><i class="fa-solid fa-angle-right text-xs mr-1"></i>{{ $sub->name }}</a></li>
+                                    <li class="flex items-center gap-1">
+                                        <label class="flex items-center cursor-pointer flex-1">
+                                            <input type="checkbox" name="category[]" value="{{ $sub->slug }}" data-filter="category" class="mr-2" @checked(in_array($sub->slug, $selected['category'], true)) @disabled(! $sub->products_count && ! in_array($sub->slug, $selected['category'], true))>
+                                            <span class="flex-1 {{ $sub->products_count ? '' : 'text-gray-400' }}">{{ $sub->name }}</span>
+                                            <span class="text-gray-400 text-xs">({{ $sub->products_count }})</span>
+                                        </label>
+                                        <a href="{{ route('category.listing', $sub->slug) }}" class="text-gray-400 hover:text-primary px-1" data-ajax-link title="Open {{ $sub->name }}" aria-label="Open {{ $sub->name }}"><i class="fa-solid fa-angle-right text-xs"></i></a>
+                                    </li>
                                 @endforeach
                             </ul>
                         </div>
@@ -129,6 +137,18 @@
 
                     <div class="bg-gray-50 border rounded p-5">
                         <h4 class="font-bold text-gray-800 mb-3">Price</h4>
+                        @if ($priceRanges)
+                            <div class="space-y-2 text-sm mb-4">
+                                @foreach ($priceRanges as $range)
+                                    @php $isActive = $filters['min_price'] == $range['min'] && $filters['max_price'] == $range['max'] && $filters['min_price'] !== null; @endphp
+                                    <label class="flex items-center cursor-pointer">
+                                        <input type="radio" name="price_range" class="mr-2" data-price-range data-min="{{ $range['min'] }}" data-max="{{ $range['max'] }}" @checked($isActive)>
+                                        <span class="flex-1">{{ $range['label'] }}</span>
+                                        <span class="text-gray-400 text-xs">({{ $range['count'] }})</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        @endif
                         <div class="flex items-center gap-2">
                             <input type="number" name="min_price" min="0" step="0.01" value="{{ $filters['min_price'] }}" placeholder="Min" class="w-full border p-2 rounded text-sm focus:outline-none focus:border-primary">
                             <span>-</span>

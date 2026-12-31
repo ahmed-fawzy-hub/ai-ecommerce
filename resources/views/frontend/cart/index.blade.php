@@ -186,7 +186,7 @@
                             <ul class="space-y-3">
                                 @foreach ($shippingService->methods() as $method)
                                     @php $isFree = $method->costFor($shippingAmount) <= 0; @endphp
-                                    <li class="flex justify-between gap-3 text-sm" data-shipping-method data-cost="{{ $method->cost }}" data-free-over="{{ $method->free_over }}">
+                                    <li class="flex justify-between gap-3 text-sm" data-shipping-method data-cost="{{ $method->cost }}" data-free-over="{{ $method->free_over }}" data-tiers="{{ json_encode($method->tiers()) }}">
                                         <span>
                                             <span class="font-medium block">{{ $method->name }}</span>
                                             @if (filled($method->description))
@@ -195,11 +195,14 @@
                                             @if ($method->countries)
                                                 <span class="text-gray-500 text-xs block">Ships to: {{ implode(', ', $method->countries) }}</span>
                                             @endif
+                                            @if ($method->tiers())
+                                                <span class="text-gray-500 text-xs block">{{ $method->tiersSummary() }}</span>
+                                            @endif
                                             @if ($method->min_order)
                                                 <span class="text-gray-500 text-xs block">For orders from ${{ number_format($method->min_order, 2) }}</span>
                                             @endif
                                         </span>
-                                        <span class="font-bold whitespace-nowrap {{ $isFree ? 'text-green-700' : '' }}" data-shipping-cost>{{ $isFree ? 'Free' : '$' . number_format($method->cost, 2) }}</span>
+                                        <span class="font-bold whitespace-nowrap {{ $isFree ? 'text-green-700' : '' }}" data-shipping-cost>{{ $isFree ? 'Free' : '$' . number_format($method->costFor($shippingAmount), 2) }}</span>
                                     </li>
                                 @endforeach
                             </ul>

@@ -88,6 +88,7 @@ class CategoryController extends Controller
     {
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
+            'category' => ['nullable'],
             'brand' => ['nullable'],
             'brand.*' => ['nullable', 'string', 'max:100'],
             'size' => ['nullable'],

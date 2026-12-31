@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\ShippingMethods\Schemas;
 
 use App\Support\Countries;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -51,6 +52,19 @@ class ShippingMethodForm
                         ->prefix('$')
                         ->required()
                         ->default(0),
+                    Repeater::make('rates')
+                        ->label('Price by order amount (optional)')
+                        ->helperText('Example: from $0 cost $8, from $50 cost $5, from $100 cost $0 (free). Each tier applies from its amount up to the next tier. Below the first tier the shipping cost above is used. Leave empty to always charge the shipping cost.')
+                        ->schema([
+                            TextInput::make('from')->label('Order from')->numeric()->minValue(0)->prefix('$')->required(),
+                            TextInput::make('cost')->label('Shipping cost')->numeric()->minValue(0)->prefix('$')->required()->helperText('0 = free'),
+                        ])
+                        ->columns(2)
+                        ->defaultItems(0)
+                        ->addActionLabel('Add tier')
+                        ->reorderable(false)
+                        ->collapsible(false)
+                        ->columnSpanFull(),
                     TextInput::make('free_over')
                         ->label('Free when order reaches')
                         ->numeric()

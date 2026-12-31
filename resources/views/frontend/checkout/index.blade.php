@@ -128,8 +128,8 @@
                                             @if ($option['country_names'])
                                                 <span class="block text-xs text-gray-500">Ships to: {{ implode(', ', $option['country_names']) }}</span>
                                             @endif
-                                            @if ($option['free_over'] && ! $option['is_free'])
-                                                <span class="block text-xs text-green-700">Free on orders over ${{ number_format($option['free_over'], 2) }}</span>
+                                            @if ($option['free_from'] && ! $option['is_free'])
+                                                <span class="block text-xs text-green-700">Free on orders over ${{ number_format($option['free_from'], 2) }}</span>
                                             @endif
                                         </span>
                                     </span>

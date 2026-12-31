@@ -23,11 +23,11 @@ class ContentGenerator
     public function productContent(string $name, string $category = ''): array
     {
         $prompt = $this->settings->prompt('product_content', ['name' => $name, 'category' => $category ?: 'general']) . "\nInclude:
-- description: A persuasive, detailed, professional product description.
+- description: A persuasive, detailed, professional product description of about {$this->descriptionWords()} words.
 - short_description: A concise 1-2 sentence summary of the product.
 - meta_title: An SEO-friendly page title (50-60 characters).
 - meta_description: A compelling SEO meta description (140-160 characters).
-- meta_keywords: Comma-separated relevant SEO keywords.
+- meta_keywords: Exactly {$this->keywordCount()} comma-separated relevant SEO keywords.
 Return only valid JSON.";
 
         $data = $this->client->json(
@@ -44,10 +44,10 @@ Return only valid JSON.";
     public function categoryContent(string $name, string $parent = ''): array
     {
         $prompt = $this->settings->prompt('category_content', ['name' => $name, 'category' => $parent ?: 'none']) . "\nInclude:
-- description: 2-3 short paragraphs that introduce the category and help shoppers choose.
+- description: Short paragraphs (about {$this->descriptionWords()} words in total) that introduce the category and help shoppers choose.
 - meta_title: SEO page title (50-60 characters).
 - meta_description: SEO meta description (140-160 characters).
-- meta_keywords: comma-separated keywords.";
+- meta_keywords: Exactly {$this->keywordCount()} comma-separated keywords.";
 
         $data = $this->client->json(
             $this->system('You are an expert e-commerce SEO copywriter.', '{"description": "string", "meta_title": "string", "meta_description": "string", "meta_keywords": "string"}'),
@@ -60,6 +60,16 @@ Return only valid JSON.";
         $result['meta_keywords'] = Str::limit($result['meta_keywords'], 250, '');
 
         return $result;
+    }
+
+    protected function descriptionWords(): int
+    {
+        return max(30, min(1000, (int) $this->settings->get('description_words')));
+    }
+
+    protected function keywordCount(): int
+    {
+        return max(1, min(30, (int) $this->settings->get('keyword_count')));
     }
 
     /**

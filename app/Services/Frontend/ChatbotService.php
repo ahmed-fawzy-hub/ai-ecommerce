@@ -187,6 +187,7 @@ class ChatbotService
         $categories = Category::active()->whereNull('parent_id')->orderBy('position')->pluck('name')->implode(', ');
 
         $shipping = collect(app(ShippingService::class)->methods())->map(fn ($m) => $m->name . ': $' . number_format($m->cost, 2)
+            . ($m->tiers() ? ' (by order amount: ' . $m->tiersSummary() . ')' : '')
             . ($m->free_over ? ' (free over $' . number_format($m->free_over, 2) . ')' : '')
             . ($m->min_order ? ' (orders from $' . number_format($m->min_order, 2) . ')' : '')
             . ($m->countries ? ' (only to ' . implode(', ', $m->countries) . ')' : '')

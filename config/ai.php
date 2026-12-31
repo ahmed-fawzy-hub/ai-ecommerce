@@ -20,6 +20,10 @@ return [
     'audience' => 'online shoppers',
     'extra_instructions' => '',
 
+    // Length of generated descriptions (about this many words) and number of SEO keywords.
+    'description_words' => 150,
+    'keyword_count' => 8,
+
     'prompts' => [
         'product_content' => "Generate complete e-commerce product and SEO content for a product named '{name}' in the '{category}' category.",
         'category_content' => "Write the content of the '{name}' category page of an online store. Parent category: {category}.",

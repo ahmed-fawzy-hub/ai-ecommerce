@@ -79,6 +79,9 @@ class AiSettings extends Page
                             TextInput::make('language')->required()->maxLength(50)->helperText('e.g. English, Arabic'),
                             TextInput::make('tone')->required()->maxLength(100)->helperText('e.g. friendly, luxury, technical'),
                             TextInput::make('audience')->required()->maxLength(100)->helperText('e.g. young gamers, families'),
+                            TextInput::make('description_words')->label('Description length (words)')->integer()->minValue(30)->maxValue(1000)->required()
+                                ->helperText('About how many words product and category descriptions should have.'),
+                            TextInput::make('keyword_count')->label('Number of SEO keywords')->integer()->minValue(1)->maxValue(30)->required(),
                         ]),
                         Textarea::make('extra_instructions')->rows(4)->maxLength(1000)
                             ->helperText('Rules added to every generated text, e.g. "Never mention competitors. Prices are in USD."'),

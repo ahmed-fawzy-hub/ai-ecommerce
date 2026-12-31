@@ -94,6 +94,31 @@ class AiFeaturesTest extends TestCase
         });
     }
 
+    public function test_description_length_and_keyword_count_are_used_in_prompts(): void
+    {
+        $this->actingAs($this->admin);
+
+        Livewire::test(AiSettingsPage::class)
+            ->assertSchemaStateSet(['description_words' => 150, 'keyword_count' => 8])
+            ->fillForm(['description_words' => 80, 'keyword_count' => 5])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        Livewire::test(AiSettingsPage::class)
+            ->fillForm(['description_words' => 5, 'keyword_count' => 99])
+            ->call('save')
+            ->assertHasFormErrors(['description_words', 'keyword_count']);
+
+        $this->fakeAi(['description' => 'D', 'short_description' => 'S', 'meta_title' => 'T', 'meta_description' => 'M', 'meta_keywords' => 'a,b']);
+        app(\App\Services\AI\ContentGenerator::class)->productContent('Nova X1', 'Phones');
+        app(\App\Services\AI\ContentGenerator::class)->categoryContent('Phones');
+
+        Http::assertSent(fn (Request $r) => str_contains($r['messages'][1]['content'], 'product description of about 80 words')
+            && str_contains($r['messages'][1]['content'], 'Exactly 5 comma-separated relevant SEO keywords'));
+        Http::assertSent(fn (Request $r) => str_contains($r['messages'][1]['content'], 'about 80 words in total')
+            && str_contains($r['messages'][1]['content'], 'Exactly 5 comma-separated keywords'));
+    }
+
     public function test_specifications_prompt_must_keep_page_text_placeholder(): void
     {
         $this->actingAs($this->admin);

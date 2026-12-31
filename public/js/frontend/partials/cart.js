@@ -48,8 +48,12 @@
         if (!box || Number.isNaN(amount)) return;
 
         box.querySelectorAll('[data-shipping-method]').forEach((li) => {
-            const cost = Number(li.dataset.cost || 0);
+            // Same rule as ShippingMethod::costFor(): free over "free over", else the highest tier reached, else the base cost.
+            let cost = Number(li.dataset.cost || 0);
             const freeOver = li.dataset.freeOver ? Number(li.dataset.freeOver) : null;
+            JSON.parse(li.dataset.tiers || '[]').forEach((tier) => {
+                if (amount >= Number(tier.from)) cost = Number(tier.cost);
+            });
             const isFree = cost <= 0 || (freeOver !== null && amount >= freeOver);
             const el = li.querySelector('[data-shipping-cost]');
             el.textContent = isFree ? 'Free' : formatMoney(cost);

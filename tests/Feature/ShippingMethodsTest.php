@@ -150,4 +150,73 @@ class ShippingMethodsTest extends TestCase
             ->assertSee('Gulf Express')
             ->assertSee('Ships to: UAE');
     }
+
+    public function test_tiers_pick_the_cost_by_order_amount(): void
+    {
+        $method = ShippingMethod::where('code', 'standard')->first();
+        // Like the course: 0-499 -> 80, 500-999 -> 50, 1000+ -> free (entered out of order, with an empty row).
+        $method->update(['cost' => 9, 'free_over' => null, 'rates' => [
+            ['from' => 1000, 'cost' => 0], ['from' => 0, 'cost' => 80], ['from' => '', 'cost' => 5], ['from' => 500, 'cost' => 50],
+        ]]);
+        $method->refresh();
+
+        $this->assertSame([['from' => 0.0, 'cost' => 80.0], ['from' => 500.0, 'cost' => 50.0], ['from' => 1000.0, 'cost' => 0.0]], $method->tiers());
+        $this->assertSame(80.0, $method->costFor(0));
+        $this->assertSame(80.0, $method->costFor(499.99));
+        $this->assertSame(50.0, $method->costFor(500));
+        $this->assertSame(50.0, $method->costFor(999.5));
+        $this->assertSame(0.0, $method->costFor(1000));
+        $this->assertSame(1000.0, $method->freeFrom());
+        $this->assertSame('$0.00+: $80.00, $500.00+: $50.00, $1,000.00+: Free', $method->tiersSummary());
+
+        // Below the first tier the base cost applies; "free over" still wins.
+        $method->update(['rates' => [['from' => 50, 'cost' => 4]], 'free_over' => 200]);
+        $this->assertSame(9.0, $method->fresh()->costFor(20));
+        $this->assertSame(4.0, $method->fresh()->costFor(60));
+        $this->assertSame(0.0, $method->fresh()->costFor(250));
+        $this->assertSame(200.0, $method->fresh()->freeFrom());
+    }
+
+    public function test_order_cart_and_checkout_use_the_tier(): void
+    {
+        ShippingMethod::where('code', 'standard')->first()->update(['cost' => 9, 'free_over' => null, 'rates' => [
+            ['from' => 0, 'cost' => 8], ['from' => 50, 'cost' => 5], ['from' => 120, 'cost' => 0],
+        ]]);
+        $this->cartWorth(60);
+
+        $this->actingAs($this->user)->get(route('cart.index'))
+            ->assertOk()
+            ->assertSee('$0.00+: $8.00, $50.00+: $5.00, $120.00+: Free')
+            ->assertSee('data-tiers="[{&quot;from&quot;:0,&quot;cost&quot;:8}', false)
+            ->assertSee('data-free-threshold="120"', false);
+
+        $this->actingAs($this->user)->get(route('checkout.index'))
+            ->assertOk()
+            ->assertSee('Free on orders over $120.00');
+
+        $this->order()->assertRedirect();
+        $this->assertSame(5.0, (float) Order::latest('id')->first()->shipping_cost);
+    }
+
+    public function test_admin_saves_tiers_from_the_form(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        Livewire::test(CreateShippingMethod::class)
+            ->fillForm(['name' => 'Tiered', 'code' => 'tiered', 'cost' => 10, 'rates' => [
+                ['from' => 100, 'cost' => 0], ['from' => 40, 'cost' => 6],
+            ]])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $method = ShippingMethod::where('code', 'tiered')->first();
+        $this->assertSame([['from' => 40.0, 'cost' => 6.0], ['from' => 100.0, 'cost' => 0.0]], $method->tiers());
+
+        Livewire::test(ListShippingMethods::class)->assertSee('Tiers: $40.00+: $6.00, $100.00+: Free');
+
+        Livewire::test(CreateShippingMethod::class)
+            ->fillForm(['name' => 'Bad', 'code' => 'bad', 'cost' => 1, 'rates' => [['from' => -5, 'cost' => 'x']]])
+            ->call('create')
+            ->assertHasFormErrors();
+    }
 }

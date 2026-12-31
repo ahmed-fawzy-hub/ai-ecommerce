@@ -47,6 +47,8 @@ class ShippingService
                 'label' => $method->name,
                 'description' => $method->description,
                 'free_over' => $method->free_over,
+                'free_from' => $method->freeFrom(),
+                'tiers' => $method->tiers(),
                 'min_order' => $method->min_order,
                 'countries' => $method->countryList(),
                 'country_names' => array_values(array_filter((array) $method->countries)),
@@ -69,7 +71,8 @@ class ShippingService
     /** Lowest "free over" amount, for the "add $X more for free shipping" message. */
     public function freeThreshold(): ?float
     {
-        $min = ShippingMethod::where('status', true)->whereNotNull('free_over')->min('free_over');
+        // Free from $0 means it is always free: no "add $X more" message.
+        $min = $this->methods()->map(fn (ShippingMethod $m) => $m->freeFrom())->filter(fn ($v) => $v !== null && $v > 0)->min();
 
         return $min === null ? null : (float) $min;
     }
